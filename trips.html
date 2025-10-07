@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Pooling - Available Trips</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .phone-frame {
+            width: 375px;
+            height: 667px;
+            background: white;
+            border-radius: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .screen {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+        }
+
+        .screen::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .screen::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .screen::-webkit-scrollbar-thumb {
+            background: #e0e0e0;
+            border-radius: 2px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px 20px 30px;
+            color: white;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .profile-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .profile-icon:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .notification-icon {
+            width: 40px;
+            height: 40px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            position: relative;
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 8px;
+            height: 8px;
+            background: #ff4444;
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 10px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e0e0e0;
+            overflow-x: auto;
+            min-height: 70px;
+            align-items: center;
+        }
+
+        .filter-tabs::-webkit-scrollbar {
+            display: none;
+        }
+
+        .filter-tab {
+            padding: 8px 16px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            color: #666;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.3s;
+            font-family: inherit;
+            line-height: 1.2;
+        }
+
+        .filter-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+        }
+
+        .trips-container {
+            flex: 1;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .trip-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+        }
+
+        .trip-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        }
+
+        .trip-card:active {
+            transform: translateY(0);
+        }
+
+        .trip-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 15px;
+        }
+
+        .driver-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .driver-avatar {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .driver-details h3 {
+            font-size: 16px;
+            color: #1a1a1a;
+            margin-bottom: 3px;
+        }
+
+        .rating {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .price {
+            font-size: 20px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .price-label {
+            font-size: 11px;
+            color: #999;
+            font-weight: 400;
+        }
+
+        .trip-route {
+            margin-bottom: 15px;
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .route-line {
+            position: absolute;
+            left: 9px;
+            top: 25px;
+            width: 2px;
+            height: calc(100% - 45px);
+            background: linear-gradient(to bottom, #667eea 0%, #764ba2 100%);
+        }
+
+        .route-point {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            position: relative;
+        }
+
+        .route-point:last-child {
+            margin-bottom: 0;
+        }
+
+        .route-dot {
+            position: absolute;
+            left: -30px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border: 3px solid #667eea;
+            border-radius: 50%;
+        }
+
+        .route-dot.destination {
+            border-color: #764ba2;
+        }
+
+        .route-location {
+            font-size: 14px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .route-time {
+            font-size: 12px;
+            color: #999;
+            margin-top: 2px;
+        }
+
+        .trip-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 15px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .trip-info {
+            display: flex;
+            gap: 15px;
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .seats-available {
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 60px;
+            margin-bottom: 20px;
+        }
+
+        .empty-state h3 {
+            font-size: 18px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .empty-state p {
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="phone-frame">
+        <div class="screen">
+            <div class="header">
+                <div class="header-top">
+                    <div class="profile-icon" onclick="window.location.href='user-info.html'">👤</div>
+                    <div class="notification-icon">
+                        🔔
+                        <div class="notification-badge"></div>
+                    </div>
+                </div>
+                <h1>Available Trips</h1>
+                <p>Find your perfect ride</p>
+            </div>
+
+            <div class="filter-tabs">
+                <button class="filter-tab active">All Trips</button>
+                <button class="filter-tab">Today</button>
+                <button class="filter-tab">Tomorrow</button>
+                <button class="filter-tab">This Week</button>
+            </div>
+
+            <div class="trips-container">
+                <!-- Trip Card 1 -->
+                <div class="trip-card" onclick="window.location.href='booking.html'">
+                    <div class="trip-header">
+                        <div class="driver-info">
+                            <div class="driver-avatar">👨‍💼</div>
+                            <div class="driver-details">
+                                <h3>John Smith</h3>
+                                <div class="rating">⭐ 4.8 (124 trips)</div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="price">$15 <span class="price-label">/seat</span></div>
+                        </div>
+                    </div>
+
+                    <div class="trip-route">
+                        <div class="route-line"></div>
+                        <div class="route-point">
+                            <div class="route-dot"></div>
+                            <div>
+                                <div class="route-location">Downtown Plaza</div>
+                                <div class="route-time">Today at 8:00 AM</div>
+                            </div>
+                        </div>
+                        <div class="route-point">
+                            <div class="route-dot destination"></div>
+                            <div>
+                                <div class="route-location">Airport Terminal 1</div>
+                                <div class="route-time">Arrives 9:15 AM</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="trip-footer">
+                        <div class="trip-info">
+                            <div class="info-item">🚗 Toyota Camry</div>
+                            <div class="info-item">⏱️ 1h 15m</div>
+                        </div>
+                        <div class="seats-available">3 seats left</div>
+                    </div>
+                </div>
+
+                <!-- Trip Card 2 -->
+                <div class="trip-card" onclick="window.location.href='booking.html'">
+                    <div class="trip-header">
+                        <div class="driver-info">
+                            <div class="driver-avatar">👩</div>
+                            <div class="driver-details">
+                                <h3>Sarah Johnson</h3>
+                                <div class="rating">⭐ 4.9 (87 trips)</div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="price">$12 <span class="price-label">/seat</span></div>
+                        </div>
+                    </div>
+
+                    <div class="trip-route">
+                        <div class="route-line"></div>
+                        <div class="route-point">
+                            <div class="route-dot"></div>
+                            <div>
+                                <div class="route-location">Central Station</div>
+                                <div class="route-time">Today at 3:30 PM</div>
+                            </div>
+                        </div>
+                        <div class="route-point">
+                            <div class="route-dot destination"></div>
+                            <div>
+                                <div class="route-location">University Campus</div>
+                                <div class="route-time">Arrives 4:20 PM</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="trip-footer">
+                        <div class="trip-info">
+                            <div class="info-item">🚗 Honda Civic</div>
+                            <div class="info-item">⏱️ 50m</div>
+                        </div>
+                        <div class="seats-available">2 seats left</div>
+                    </div>
+                </div>
+
+                <!-- Trip Card 3 -->
+                <div class="trip-card" onclick="window.location.href='booking.html'">
+                    <div class="trip-header">
+                        <div class="driver-info">
+                            <div class="driver-avatar">👨</div>
+                            <div class="driver-details">
+                                <h3>Mike Davis</h3>
+                                <div class="rating">⭐ 4.7 (156 trips)</div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="price">$20 <span class="price-label">/seat</span></div>
+                        </div>
+                    </div>
+
+                    <div class="trip-route">
+                        <div class="route-line"></div>
+                        <div class="route-point">
+                            <div class="route-dot"></div>
+                            <div>
+                                <div class="route-location">Business District</div>
+                                <div class="route-time">Tomorrow at 7:00 AM</div>
+                            </div>
+                        </div>
+                        <div class="route-point">
+                            <div class="route-dot destination"></div>
+                            <div>
+                                <div class="route-location">Tech Park</div>
+                                <div class="route-time">Arrives 8:30 AM</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="trip-footer">
+                        <div class="trip-info">
+                            <div class="info-item">🚗 Tesla Model 3</div>
+                            <div class="info-item">⏱️ 1h 30m</div>
+                        </div>
+                        <div class="seats-available">4 seats left</div>
+                    </div>
+                </div>
+
+                <!-- Trip Card 4 -->
+                <div class="trip-card" onclick="window.location.href='booking.html'">
+                    <div class="trip-header">
+                        <div class="driver-info">
+                            <div class="driver-avatar">👩‍🦰</div>
+                            <div class="driver-details">
+                                <h3>Emily Brown</h3>
+                                <div class="rating">⭐ 5.0 (45 trips)</div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="price">$10 <span class="price-label">/seat</span></div>
+                        </div>
+                    </div>
+
+                    <div class="trip-route">
+                        <div class="route-line"></div>
+                        <div class="route-point">
+                            <div class="route-dot"></div>
+                            <div>
+                                <div class="route-location">Shopping Mall</div>
+                                <div class="route-time">Today at 5:00 PM</div>
+                            </div>
+                        </div>
+                        <div class="route-point">
+                            <div class="route-dot destination"></div>
+                            <div>
+                                <div class="route-location">Residential Area</div>
+                                <div class="route-time">Arrives 5:45 PM</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="trip-footer">
+                        <div class="trip-info">
+                            <div class="info-item">🚗 Mazda 6</div>
+                            <div class="info-item">⏱️ 45m</div>
+                        </div>
+                        <div class="seats-available">1 seat left</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
